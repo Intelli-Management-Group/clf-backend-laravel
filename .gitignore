@@ -51,6 +51,10 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
+# Temporary files
+/temp_auto_push.bat
+/temp_interactive_push.bat
+
 # Project-specific files
 /branch_structure.json
 
@@ -70,4 +74,6 @@ desktop.ini
 config.bat
 
 # Environment files (re-added: removed in 6d00921)
+.env
 .env.backup
+.env.production
