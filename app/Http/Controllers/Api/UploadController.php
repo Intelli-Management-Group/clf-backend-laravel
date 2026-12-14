@@ -33,32 +33,35 @@ class UploadController extends Controller
     public function chunk(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'upload_id' => ['required', 'uuid'],
-            'index'     => ['required', 'integer', 'min:0'],
-            'total'     => ['required', 'integer', 'min:1', 'max:' . self::MAX_CHUNKS],
-            'filename'  => ['required', 'string', 'max:255'],
-            'file'      => ['required', 'array', 'size:1'],
-            'file.0'    => ['required', 'file', 'max:' . self::MAX_CHUNK_KB],
+            'flowIdentifier'  => ['required', 'string', 'max:200', 'regex:/^[A-Za-z0-9_-]+$/'],
+            'flowChunkNumber' => ['required', 'integer', 'min:1'],
+            'flowTotalChunks' => ['required', 'integer', 'min:1', 'max:' . self::MAX_CHUNKS],
+            'flowFilename'    => ['required', 'string', 'max:255'],
+            'file'            => ['required', 'array', 'size:1'],
+            'file.0'          => ['required', 'file', 'max:' . self::MAX_CHUNK_KB],
         ]);
 
-        if ($data['index'] >= $data['total']) {
+        $index = (int) $data['flowChunkNumber'] - 1;
+        $total = (int) $data['flowTotalChunks'];
+
+        if ($index >= $total) {
             return response()->json(['message' => 'Invalid chunk index.'], 422);
         }
 
-        // Store the chunk under a directory unique to this upload.
-        $dir = 'chunks/' . $data['upload_id'];
-        $request->file('file')[0]->storeAs($dir, (string) $data['index'], 'local');
+        // Store the chunk under a directory unique to this upload, named by its index
+        $dir = 'chunks/' . $data['flowIdentifier'];
+        $request->file('file')[0]->storeAs($dir, (string) $index, 'local');
 
         $received = count(Storage::disk('local')->files($dir));
 
-        if ($received < $data['total']) {
+        if ($received < $total) {
             return response()->json([
                 'received' => $received,
-                'total'    => (int) $data['total'],
+                'total'    => $total,
             ]);
         }
 
-        return $this->assemble($dir, (int) $data['total'], $data['filename']);
+        return $this->assemble($dir, $total, $data['flowFilename']);
     }
 
     // Reassemble the chunks into a single file
