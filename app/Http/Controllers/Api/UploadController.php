@@ -6,7 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Services\UploadService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
+use Pion\Laravel\ChunkUpload\Handler\HandlerFactory;
+use Pion\Laravel\ChunkUpload\Receiver\FileReceiver;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 class UploadController extends Controller
@@ -32,7 +33,7 @@ class UploadController extends Controller
     // point the chunks are reassembled and the public path is returned.
     public function chunk(Request $request): JsonResponse
     {
-        $data = $request->validate([
+        $request->validate([
             'flowIdentifier'  => ['required', 'string', 'max:200', 'regex:/^[A-Za-z0-9_-]+$/'],
             'flowChunkNumber' => ['required', 'integer', 'min:1'],
             'flowTotalChunks' => ['required', 'integer', 'min:1', 'max:' . self::MAX_CHUNKS],
@@ -41,60 +42,31 @@ class UploadController extends Controller
             'file.0'          => ['required', 'file', 'max:' . self::MAX_CHUNK_KB],
         ]);
 
-        $index = (int) $data['flowChunkNumber'] - 1;
-        $total = (int) $data['flowTotalChunks'];
+        $receiver = new FileReceiver(
+            $request->file('file')[0],
+            $request,
+            HandlerFactory::classFromRequest($request)
+        );
 
-        if ($index >= $total) {
-            return response()->json(['message' => 'Invalid chunk index.'], 422);
+        $save = $receiver->receive();
+
+        if (! $save->isFinished()) {
+            return response()->json(['done' => $save->handler()->getPercentageDone()]);
         }
 
-        // Store the chunk under a directory unique to this upload, named by its index
-        $dir = 'chunks/' . $data['flowIdentifier'];
-        $request->file('file')[0]->storeAs($dir, (string) $index, 'local');
-
-        $received = count(Storage::disk('local')->files($dir));
-
-        if ($received < $total) {
-            return response()->json([
-                'received' => $received,
-                'total'    => $total,
-            ]);
-        }
-
-        return $this->assemble($dir, $total, $data['flowFilename']);
+        return $this->storeAssembled($save->getFile()->getPathname(), $request->input('flowFilename'));
     }
 
     // Reassemble the chunks into a single file
-    private function assemble(string $dir, int $total, string $filename): JsonResponse
+    private function storeAssembled(string $assembled, string $filename): JsonResponse
     {
-        $disk = Storage::disk('local');
-
-        for ($i = 0; $i < $total; $i++) {
-            if (! $disk->exists("{$dir}/{$i}")) {
-                return response()->json(['message' => "Missing chunk {$i}."], 422);
-            }
-        }
-
-        $assembled = tempnam(sys_get_temp_dir(), 'upload_');
-        $out = fopen($assembled, 'wb');
-
-        for ($i = 0; $i < $total; $i++) {
-            $in = fopen($disk->path("{$dir}/{$i}"), 'rb');
-            stream_copy_to_stream($in, $out);
-            fclose($in);
-        }
-
-        fclose($out);
-        $disk->deleteDirectory($dir);
-
         $mime = mime_content_type($assembled);
 
         if (! in_array($mime, self::ALLOWED_MIME_TYPES, true)) {
-            unlink($assembled);
+            @unlink($assembled);
             return response()->json(['message' => 'The file must be an image.'], 422);
         }
 
-        // Wrap the assembled file so it can be handed to UploadService
         $file = new UploadedFile($assembled, $filename, $mime, null, true);
         $path = $this->uploads->store($file, UploadService::PENDING_FOLDER);
 

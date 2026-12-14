@@ -27,13 +27,11 @@ class PrunePendingUploads extends Command
         $dryRun = (bool) $this->option('dry-run');
 
         $images = $this->prunePendingImages($cutoff, $dryRun);
-        $uploads = $this->pruneIncompleteUploads($cutoff, $dryRun);
 
         $this->info(sprintf(
-            '%s %d pending image(s) and %d incomplete upload(s) older than %d hour(s).',
+            '%s %d pending image(s) older than %d hour(s).',
             $dryRun ? 'Would remove' : 'Removed',
             $images,
-            $uploads,
             $hours
         ));
 
@@ -62,31 +60,6 @@ class PrunePendingUploads extends Command
 
             if (! $dryRun) {
                 @unlink($file->getPathname());
-            }
-
-            $count++;
-        }
-
-        return $count;
-    }
-
-    /**
-     * Delete chunk directories that have not received a chunk since the cutoff.
-     */
-    private function pruneIncompleteUploads(int $cutoff, bool $dryRun): int
-    {
-        $disk = Storage::disk('local');
-        $count = 0;
-
-        foreach ($disk->directories('chunks') as $directory) {
-            if (filemtime($disk->path($directory)) >= $cutoff) {
-                continue;
-            }
-
-            $this->line(($dryRun ? 'Would remove upload: ' : 'Removed upload: ').basename($directory));
-
-            if (! $dryRun) {
-                $disk->deleteDirectory($directory);
             }
 
             $count++;
