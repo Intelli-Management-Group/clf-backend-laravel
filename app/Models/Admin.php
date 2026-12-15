@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\Schema\Schema;
+use Laravel\Sanctum\HasApiTokens;
 
 /**
  * Administrator account used by the admin panel login.
@@ -19,6 +20,8 @@ use App\Support\Schema\Schema;
  */
 class Admin extends Model
 {
+    use HasApiTokens;
+
     protected $table = 'admins';
 
     protected $fillable = ['username', 'email', 'password', 'role', 'is_active'];
