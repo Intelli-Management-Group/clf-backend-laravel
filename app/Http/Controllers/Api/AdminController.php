@@ -54,7 +54,7 @@ class AdminController extends Controller
                 ], 401);
             }
 
-            $token = $admin->createToken('admin-panel')->plainTextToken;
+            $token = $admin->createToken('admin-panel', ['*'], now()->addDays(30))->plainTextToken;
 
             return $this->respond([
                 'success' => true,
