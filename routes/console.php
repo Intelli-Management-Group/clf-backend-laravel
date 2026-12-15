@@ -9,3 +9,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('uploads:prune-pending')->daily();
+Schedule::command('sanctum:prune-expired --hours=24')->daily();

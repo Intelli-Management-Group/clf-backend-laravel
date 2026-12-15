@@ -23,41 +23,57 @@ use App\Http\Controllers\Api\VideoController;
 
 Route::prefix('admin')->group(function () {
     Route::post('login', [AdminController::class, 'login']);
-    Route::post('logout', [AdminController::class, 'logout']);
+
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::post('logout', [AdminController::class, 'logout']);
+    });
 });
 
 Route::prefix('about')->group(function () {
-    Route::post('/', [AboutController::class, 'store']);
     Route::get('/', [AboutController::class, 'index']);
     Route::get('{id}', [AboutController::class, 'show']);
-    Route::put('{id}', [AboutController::class, 'update']);
-    Route::delete('{id}', [AboutController::class, 'destroy']);
+
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::post('/', [AboutController::class, 'store']);
+        Route::put('{id}', [AboutController::class, 'update']);
+        Route::delete('{id}', [AboutController::class, 'destroy']);
+    });
 });
 
 Route::prefix('news')->group(function () {
-    Route::post('/', [NewsController::class, 'store']);
     Route::get('/', [NewsController::class, 'index']);
     Route::get('{id}', [NewsController::class, 'show']);
-    Route::put('{id}', [NewsController::class, 'update']);
-    Route::delete('{id}', [NewsController::class, 'destroy']);
+
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::post('/', [NewsController::class, 'store']);
+        Route::put('{id}', [NewsController::class, 'update']);
+        Route::delete('{id}', [NewsController::class, 'destroy']);
+    });
 });
 
 Route::prefix('gallery')->group(function () {
-    Route::post('uploads/chunk', [UploadController::class, 'chunk'])->middleware('multipart');    Route::post('/', [GalleryController::class, 'store'])->middleware('multipart');
     Route::get('list-by-year', [GalleryController::class, 'listByYear']);
-    Route::delete('{id}', [GalleryController::class, 'destroy']);
     Route::get('{id}', [GalleryController::class, 'show']);
-    Route::put('{id}', [GalleryController::class, 'update'])->middleware('multipart');
+
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::post('uploads/chunk', [UploadController::class, 'chunk'])->middleware('multipart');
+        Route::post('/', [GalleryController::class, 'store'])->middleware('multipart');
+        Route::delete('{id}', [GalleryController::class, 'destroy']);
+        Route::put('{id}', [GalleryController::class, 'update'])->middleware('multipart');
+    });
 });
 
 Route::prefix('videos')->group(function () {
-    Route::post('/', [VideoController::class, 'store']);
     Route::get('/', [VideoController::class, 'index']);
     Route::get('{id}', [VideoController::class, 'show']);
-    Route::put('{id}', [VideoController::class, 'update']);
-    Route::delete('{id}', [VideoController::class, 'destroy']);
+
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::post('/', [VideoController::class, 'store']);
+        Route::put('{id}', [VideoController::class, 'update']);
+        Route::delete('{id}', [VideoController::class, 'destroy']);
+    });
 });
 
-Route::get('dashboard', [DashboardController::class, 'index']);
+Route::get('dashboard', [DashboardController::class, 'index'])->middleware('auth:sanctum');
 
 Route::post('contact', [ContactController::class, 'store']);
