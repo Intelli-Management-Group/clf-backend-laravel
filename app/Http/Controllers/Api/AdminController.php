@@ -54,10 +54,13 @@ class AdminController extends Controller
                 ], 401);
             }
 
+            $token = $admin->createToken('admin-panel', ['*'], now()->addDays(30))->plainTextToken;
+
             return $this->respond([
                 'success' => true,
                 'message' => 'Login successful',
                 'data' => (new AdminResource($admin))->resolve(),
+                'token' => $token,
             ]);
         } catch (\Throwable $e) {
             return $this->respond([
@@ -71,8 +74,10 @@ class AdminController extends Controller
     /**
      * POST /api/admin/logout - stateless; the client discards its session.
      */
-    public function logout()
+    public function logout(Request $request)
     {
+        $request->user()?->currentAccessToken()?->delete();
+
         return $this->respond([
             'success' => true,
             'message' => 'Logout successful',
